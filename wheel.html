@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#07080b" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="F1 Wheel" />
+<title>F1 Wheel — Steering Simulator</title>
+</head>
+<body>
+<div id="app">
+  <div id="bg"></div>
+
+  <!-- ============ LEADERBOARD TOWER ============ -->
+  <aside id="tower" class="panel">
+    <div class="tw-head"><span class="tw-logo">RACE</span><span class="tw-trk" id="tw-trk"></span></div>
+    <div class="tw-lap" id="tw-lap">LAP <b>1</b>/5</div>
+    <div id="tw-rows"></div>
+    <button class="tw-foot" id="tw-mode">INTERVAL</button>
+  </aside>
+
+  <!-- ============ CENTRE: guide + wheel ============ -->
+  <main id="center">
+    <div id="guidewrap"><canvas id="guide"></canvas><div id="lights" class="hidden"><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div id="wheelhost"></div>
+    <div id="pedal-ind"><div class="pi brk"><i id="pi-b"></i></div><div class="pi thr"><i id="pi-t"></i></div></div>
+  </main>
+
+  <!-- ============ RIGHT: tyres, map, timing ============ -->
+  <aside id="side" class="panel">
+    <div class="sec-t">TYRE MONITOR <span id="tm-cmp"></span></div>
+    <div id="tyremon">
+      <svg viewBox="-34 0 228 200" id="tm-svg">
+        <defs><linearGradient id="tmBody" x1="0" x2="1"><stop offset="0" stop-color="#1a1d23"/><stop offset=".5" stop-color="#2b2f37"/><stop offset="1" stop-color="#1a1d23"/></linearGradient></defs>
+        <path d="M 70 6 L 90 6 L 94 40 L 106 52 L 108 120 L 118 132 L 118 176 L 100 192 L 60 192 L 42 176 L 42 132 L 52 120 L 54 52 L 66 40 Z" fill="url(#tmBody)" stroke="#3a3f49"/>
+        <rect x="46" y="16" width="68" height="10" rx="3" fill="#2b2f37" stroke="#3a3f49"/>
+        <rect x="38" y="180" width="84" height="12" rx="3" fill="#2b2f37" stroke="#3a3f49"/>
+        <g id="tm-tyres"></g>
+        <text x="80" y="88" text-anchor="middle" class="tm-b" id="tm-bf">—</text>
+        <text x="80" y="150" text-anchor="middle" class="tm-b" id="tm-br">—</text>
+      </svg>
+    </div>
+    <div class="sec-t" id="map-t">CIRCUIT</div>
+    <canvas id="map" width="320" height="320"></canvas>
+    <div id="timing">
+      <div class="tr"><span>LAP</span><b id="tm-cur">0:00.0</b></div>
+      <div class="tr"><span>LAST</span><b id="tm-last">-:--.---</b></div>
+      <div class="tr"><span>BEST</span><b id="tm-best" class="purple">-:--.---</b></div>
+      <div class="tr"><span>DELTA</span><b id="tm-delta">—</b></div>
+    </div>
+  </aside>
+
+  <div id="banner" class="hidden"><div class="bt" id="bn-t"></div><div class="bs" id="bn-s"></div></div>
+  <div id="radio" class="hidden"><div class="rt"><span class="dot"></span><span>TEAM RADIO</span></div><div id="radio-text"></div></div>
+  <div id="hint" class="hidden"></div>
+
+  <!-- ============ TOUCH ============ -->
+  <div id="touch" class="hidden">
+    <div id="t-brake" class="pedal brake"><i class="fill"></i><span>BRAKE</span><b></b></div>
+    <div id="t-thr" class="pedal thr"><i class="fill"></i><span>THROTTLE</span><b></b></div>
+    <button id="t-pause">❚❚</button>
+  </div>
+
+  <!-- ============ MENU ============ -->
+  <div id="menu" class="screen">
+    <div class="m-wrap">
+      <div class="m-brand"><div class="logo">F1 <span>WHEEL</span></div><div class="m-sub">STEERING · ENGINE · RACECRAFT SIMULATOR</div></div>
+      <div class="m-grid">
+        <section>
+          <div class="st">MODE</div>
+          <div class="seg" id="m-mode"><button data-v="race">GRAND PRIX</button><button data-v="trial">TIME TRIAL</button></div>
+          <div class="st">CIRCUIT</div>
+          <div id="m-tracks" class="tracks"></div>
+          <div class="st">TEAM</div>
+          <div id="m-teams" class="teams"></div>
+        </section>
+        <section>
+          <div class="st">DIFFICULTY</div>
+          <div class="seg" id="m-diff"></div>
+          <div class="row">
+            <label>LAPS<select id="m-laps"><option>3</option><option>5</option><option>8</option><option>10</option><option>15</option><option>20</option><option>30</option></select></label>
+            <label>GRID<select id="m-grid"></select></label>
+            <label>DRIVER<input id="m-tla" maxlength="3" /></label>
+          </div>
+          <div class="st">STARTING TYRE</div>
+          <div class="seg" id="m-cmp"><button data-v="S" class="c-s">SOFT</button><button data-v="M" class="c-m">MEDIUM</button><button data-v="H" class="c-h">HARD</button></div>
+          <div class="st">DRIVING AIDS</div>
+          <div class="aids">
+            <label>LINE ASSIST<select id="m-line"><option value="0">OFF</option><option value="0.25">LOW</option><option value="0.5">MEDIUM</option><option value="0.75">HIGH</option></select></label>
+            <label>GEARBOX<select id="m-gear"><option value="0">MANUAL</option><option value="1">AUTO</option></select></label>
+            <label class="ck"><input type="checkbox" id="m-abs" />ABS</label>
+            <label class="ck"><input type="checkbox" id="m-tc" />TRACTION CTRL</label>
+            <label class="ck"><input type="checkbox" id="m-aero" />AUTO X-MODE</label>
+          </div>
+          <div id="m-info" class="m-info"></div>
+          <div class="m-actions">
+            <button id="btn-go" class="primary">TO THE GRID</button>
+            <button id="btn-controls">CONTROLS</button>
+            <button id="btn-settings">SETTINGS</button>
+            <button id="btn-fs" class="icon" title="Fullscreen">⛶</button>
+          </div>
+        </section>
+      </div>
+      <div class="m-foot">Fan-made for personal use. Not affiliated with Formula 1, the FIA or any team.</div>
+    </div>
+  </div>
+
+  <!-- ============ PAUSE ============ -->
+  <div id="pause" class="screen hidden">
+    <div class="center-panel">
+      <div class="logo small">PAUSED</div>
+      <button id="p-resume" class="primary">RESUME</button>
+      <button id="p-recover">RECOVER CAR</button>
+      <button id="p-restart">RESTART SESSION</button>
+      <button id="p-controls">CONTROLS</button>
+      <button id="p-settings">SETTINGS</button>
+      <button id="p-quit">QUIT TO MENU</button>
+    </div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <div id="results" class="screen hidden">
+    <div class="res-panel">
+      <div class="res-head"><span class="flagc"></span><div><div class="logo small">CLASSIFICATION</div><div id="res-sub" class="m-sub"></div></div></div>
+      <div id="res-table"></div>
+      <div class="m-actions"><button id="r-again" class="primary">RACE AGAIN</button><button id="r-menu">MENU</button></div>
+    </div>
+  </div>
+
+  <!-- ============ CONTROLS ============ -->
+  <div id="controls" class="screen hidden">
+    <div class="sub-panel">
+      <div class="sp-head"><div class="logo small">CONTROLS</div><button class="close" id="c-close">✕</button></div>
+      <div class="tabs" id="c-tabs"><button data-t="pad" class="sel">EVOFOX ONE S</button><button data-t="kb">KEYBOARD</button><button data-t="touch">TOUCH</button></div>
+      <div class="tab" id="tab-pad">
+        <div id="pad-status" class="padstat">No controller detected — connect the EvoFox One S (XInput / PC mode) and press any button.</div>
+        <div class="padwrap"><svg id="padsvg" viewBox="0 0 600 330"></svg><div id="padlist"></div></div>
+        <div class="padopts"><button id="pad-reset">RESET DEFAULTS</button><label class="ck"><input type="checkbox" id="pad-rs" />Right stick: ◀▶ brake bias · ▲▼ STRAT</label><label class="ck"><input type="checkbox" id="pad-inv" />Invert steering</label></div>
+      </div>
+      <div class="tab hidden" id="tab-kb"><div id="kblist" class="kbgrid"></div></div>
+      <div class="tab hidden" id="tab-touch"><div class="touchhelp">
+        <p><b>Steer</b> — put a finger anywhere on the wheel (not on a button) and turn it. Or switch to <b>tilt</b> in Settings and turn the iPad like a wheel.</p>
+        <p><b>Pedals</b> — BRAKE bottom-left, THROTTLE bottom-right. They are analog: press low for a little, slide up for more.</p>
+        <p><b>Shift</b> — tap the paddles behind the wheel (left − / right +). Hold the lower paddles for the clutch.</p>
+        <p><b>Every button, rotary and thumbwheel</b> on the wheel is live: tap the left / right half of a rotary to turn it down / up, top / bottom half of a thumbwheel. Tap the screen to change dash page. Tap START to switch on the ignition, again to crank; hold it to stop the engine.</p>
+      </div></div>
+    </div>
+  </div>
+  <div id="capture" class="hidden"><div class="cbox"><div id="cap-title">Press a button…</div><div class="m-sub">Press the button / pull the trigger / move the stick</div><button id="cap-cancel">CANCEL</button></div></div>
+
+  <!-- ============ SETTINGS ============ -->
+  <div id="settings" class="screen hidden">
+    <div class="sub-panel narrow">
+      <div class="sp-head"><div class="logo small">SETTINGS</div><button class="close" id="s-close">✕</button></div>
+      <div class="sgrid">
+        <label>Line guide<select id="s-guide"><option value="full">ROAD + LINE</option><option value="line">STEERING STRIP ONLY</option><option value="off">OFF (PURIST)</option></select></label>
+        <label>Volume<input type="range" id="s-vol" min="0" max="1" step="0.05" /></label>
+        <label class="ck"><input type="checkbox" id="s-voice" />Engineer voice</label>
+        <label class="ck"><input type="checkbox" id="s-rumble" />Vibration / rumble</label>
+        <label>Touch steering<select id="s-tsteer"><option value="wheel">TURN THE WHEEL</option><option value="tilt">TILT DEVICE</option></select></label>
+        <label>Steering sensitivity<input type="range" id="s-sens" min="0.5" max="1.6" step="0.05" /></label>
+        <label>Wheel rotation (°)<input type="range" id="s-rot" min="70" max="180" step="5" /></label>
+        <label>Stick deadzone<input type="range" id="s-dz" min="0" max="0.25" step="0.01" /></label>
+        <label class="ck"><input type="checkbox" id="s-touch" />Show touch pedals</label>
+        <label class="ck"><input type="checkbox" id="s-tower" />Show leaderboard</label>
+        <label class="ck"><input type="checkbox" id="s-side" />Show tyre / map panel</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading"><div class="logo">F1 <span>WHEEL</span></div><div class="ld">LOADING…</div></div>
+  <div id="rotate-hint">Rotate to landscape</div>
+</div>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
